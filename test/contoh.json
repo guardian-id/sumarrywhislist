@@ -1,0 +1,54 @@
+{
+  "data": [
+    {
+      "Region": "JABODETABEK",
+      "Cluster": "CLUSTER 1",
+      "Brand": "WARDAH",
+      "Store": "G100",
+      "Desc": "TOKO CONTOH 100",
+      "Periode": "DESEMBER 2026",
+      "Tanggal": "2026-12-01",
+      "Link Photo": "https://contoso.sharepoint.com/sites/x/foto%200.jpg?a=1&b=2"
+    },
+    {
+      "Region": "JAWA BARAT",
+      "Cluster": "CLUSTER 2",
+      "Brand": "EMINA",
+      "Store": "G101",
+      "Desc": "TOKO CONTOH 101",
+      "Periode": "DESEMBER 2026",
+      "Tanggal": "2026-12-02",
+      "Link Photo": "https://contoso.sharepoint.com/sites/x/foto%201.jpg?a=1&b=2"
+    },
+    {
+      "Region": "JAWA TIMUR",
+      "Cluster": "CLUSTER 3",
+      "Brand": "NIVEA",
+      "Store": "G102",
+      "Desc": "TOKO CONTOH 102",
+      "Periode": "DESEMBER 2026",
+      "Tanggal": "2026-12-03",
+      "Link Photo": "https://contoso.sharepoint.com/sites/x/foto%202.jpg?a=1&b=2"
+    },
+    {
+      "Region": "JABODETABEK",
+      "Cluster": "CLUSTER 4",
+      "Brand": "EMINA",
+      "Store": "G103",
+      "Desc": "TOKO CONTOH 103",
+      "Periode": "DESEMBER 2026",
+      "Tanggal": "2026-12-04",
+      "Link Photo": "https://contoso.sharepoint.com/sites/x/foto%203.jpg?a=1&b=2"
+    },
+    {
+      "Region": "JABODETABEK",
+      "Cluster": "CLUSTER 5",
+      "Brand": "WARDAH",
+      "Store": "G104",
+      "Desc": "TOKO CONTOH 104",
+      "Periode": "DESEMBER 2026",
+      "Tanggal": "2026-12-05",
+      "Link Photo": "https://contoso.sharepoint.com/sites/x/foto%204.jpg?a=1&b=2"
+    }
+  ]
+}
