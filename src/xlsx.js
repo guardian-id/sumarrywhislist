@@ -24,24 +24,26 @@ const sheet = (widths, data, after = '', view = '') =>
   `</cols><sheetData>${data}</sheetData>${after}</worksheet>`;
 
 function detailSheet(rows) {
-  const out = [rowXml(1, ['No', 'Region', 'Cluster', 'Brand', 'Store', 'Nama Store', 'Periode', 'Tanggal', 'Link Photo'], 1)];
+  const head = ['No', 'Region', 'Cluster', 'Brand', 'Store', 'Nama Store', 'Periode', 'Tanggal', 'Link Photo'];
+  const last = colName(head.length - 1);
+  const out = [rowXml(1, head, 1)];
   const links = [], rels = [];
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i], n = i + 2;
     const isUrl = /^https?:\/\//i.test(r.link);
     let xml = rowXml(n, [i + 1, r.region, r.cluster, r.brand, r.store, r.desc, r.periode, r.tanggal], 2);
-    xml = xml.slice(0, -6) + cell('I' + n, isUrl ? 'Lihat Foto' : r.link, isUrl ? 4 : 2) + '</row>';
+    xml = xml.slice(0, -6) + cell(last + n, isUrl ? 'Lihat Foto' : r.link, isUrl ? 4 : 2) + '</row>';
     out.push(xml);
     if (isUrl && links.length < 65000) {
       const id = 'rId' + (links.length + 1);
-      links.push(`<hyperlink ref="I${n}" r:id="${id}"/>`);
+      links.push(`<hyperlink ref="${last}${n}" r:id="${id}"/>`);
       rels.push(`<Relationship Id="${id}" Type="${NS}/officeDocument/2006/relationships/hyperlink" Target="${esc(r.link.replace(/ /g, '%20'))}" TargetMode="External"/>`);
     }
   }
-  const after = `<autoFilter ref="A1:I${rows.length + 1}"/>` +
+  const after = `<autoFilter ref="A1:${last}${rows.length + 1}"/>` +
     (links.length ? `<hyperlinks>${links.join('')}</hyperlinks>` : '');
   return {
-    xml: sheet([6, 16, 18, 18, 12, 32, 16, 14, 14], out.join(''), after,
+    xml: sheet([6, 24, 18, 26, 10, 36, 12, 14, 14], out.join(''), after,
       '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>'),
     rels: `${HEAD}<Relationships xmlns="${NS}/package/2006/relationships">${rels.join('')}</Relationships>`,
   };

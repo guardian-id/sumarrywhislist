@@ -9,7 +9,7 @@ const ALIAS = {
 };
 
 export function normalize(body) {
-  const list = Array.isArray(body) ? body : body?.data || body?.items || body?.value || [];
+  const list = Array.isArray(body) ? body : body?.body || body?.data || body?.items || body?.value || [];
   const keyMap = new Map(); // cache: nama kolom asli -> field
   const rows = [];
   for (const item of list) {
@@ -36,8 +36,8 @@ export function normalize(body) {
 // Satu kali loop untuk semua hitungan
 export function summarize(rows) {
   const region = new Map(), cluster = new Map(), brand = new Map(), store = new Map();
-  const storeName = new Map(); // kode store -> nama store (kolom Desc)
   const periode = new Set();
+  const storeName = new Map(); // kode store -> nama store (kolom Desc)
   const matrix = new Map(); // brand -> (cluster -> jumlah)
   const add = (map, key, storeName) => {
     let g = map.get(key);
@@ -46,12 +46,12 @@ export function summarize(rows) {
     if (storeName) g.stores.add(storeName);
   };
   for (const r of rows) {
-    const code = r.store || r.desc;
-    if (r.store && r.desc) storeName.set(r.store, r.desc);
-    add(region, r.region || '(kosong)', code);
-    add(cluster, r.cluster || '(kosong)', code);
-    add(brand, r.brand || '(kosong)', code);
-    if (code) add(store, code, code);
+    const toko = r.store || r.desc; // kode store, cadangan: nama store
+    if (toko) storeName.set(toko, r.desc);
+    add(region, r.region || '(kosong)', toko);
+    add(cluster, r.cluster || '(kosong)', toko);
+    add(brand, r.brand || '(kosong)', toko);
+    if (toko) add(store, toko, toko);
     const b = r.brand || '(kosong)', c = r.cluster || '(kosong)';
     let line = matrix.get(b);
     if (!line) matrix.set(b, (line = new Map()));
