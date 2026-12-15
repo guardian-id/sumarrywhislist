@@ -2,7 +2,8 @@
 const ALIAS = {
   region: 'region', cluster: 'cluster', brand: 'brand',
   store: 'store', storename: 'store', namastore: 'store',
-  desc: 'desc', description: 'desc', deskripsi: 'desc',
+  desc: 'desc', // Desc = nama store
+  description: 'description', deskripsi: 'description', // deskripsi produk
   periode: 'periode', period: 'periode',
   tanggal: 'tanggal', date: 'tanggal',
   linkphoto: 'link', linkfoto: 'link', photo: 'link', foto: 'link', link: 'link',
@@ -14,7 +15,7 @@ export function normalize(body) {
   const rows = [];
   for (const item of list) {
     if (!item || typeof item !== 'object') continue;
-    const r = { region: '', cluster: '', brand: '', store: '', desc: '', periode: '', tanggal: '', link: '' };
+    const r = { region: '', cluster: '', brand: '', description: '', store: '', desc: '', periode: '', tanggal: '', link: '' };
     let filled = false;
     for (const k in item) {
       let field = keyMap.get(k);
