@@ -64,7 +64,7 @@ function summarySheet(s) {
   const table = (title, label, list) => {
     n++;
     push([title], 3);
-    push([label, 'Jumlah Item', 'Jumlah Store', '% Item'], 1);
+    push([label, 'Jumlah Item', 'Jumlah Store', '% Contribusi'], 1);
     for (const g of list) {
       const pct = { pct: g.count / s.total };
       push([g.name, g.count, g.stores, pct], 2);
@@ -86,7 +86,7 @@ function summarySheet(s) {
   push(['TOTAL', ...s.clusterNames.map((c) => clusterTotal.get(c)), s.total], 1);
   n++;
   push(['TOP 10 STORE'], 3);
-  push(['Nama Store', 'Store', 'Jumlah Item', '% Item'], 1);
+  push(['Nama Store', 'Store', 'Jumlah Item', '% Contribusi'], 1);
   for (const g of s.topStore)
     push([g.desc, g.name, g.count, { pct: g.count / s.total }], 2);
   // kolom A lebar, sisanya seragam (termasuk kolom cluster pada matrix)
