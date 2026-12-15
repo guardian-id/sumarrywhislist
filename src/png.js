@@ -1,19 +1,36 @@
-// PNG 8-bit palette + font bitmap 5x7: tanpa library, ringan untuk Worker free
+// PNG 8-bit palette + font bitmap halus (font.js): tanpa library, ringan untuk Worker free
 import { compress } from './zip.js';
-
-// Karakter ASCII 32..90, tiap karakter 5 kolom
-const FONT = Uint8Array.from((
-  '0000000000 00005f0000 0007000700 147f147f14 242a7f2a12 2313086462 3649552250 0005030000 001c224100 0041221c00 ' +
-  '14083e0814 08083e0808 0050300000 0808080808 0060600000 2010080402 3e5149453e 00427f4000 4261514946 2141454b31 ' +
-  '1814127f10 2745454539 3c4a494930 0171090503 3649494936 064949291e 0036360000 0056360000 0814224100 1414141414 ' +
-  '0041221408 0201510906 324979413e 7e1111117e 7f49494936 3e41414122 7f4141221c 7f49494941 7f09090901 3e4149497a ' +
-  '7f0808087f 00417f4100 2040413f01 7f08142241 7f40404040 7f020c027f 7f0408107f 3e4141413e 7f09090906 3e4151215e ' +
-  '7f09192946 4649494931 01017f0101 3f4040403f 0718601807 3f4038403f 6314081463 0708700807 6151494543'
-).replace(/ /g, '').match(/../g), (h) => parseInt(h, 16));
+import { REGULAR, BOLD, BIG } from './font.js';
 
 // 0 putih, 1 navy, 2 teks, 3 abu muda, 4 biru bar
-const PALETTE = [255,255,255, 31,56,100, 33,33,33, 242,244,248, 68,114,196];
+const BASE = [[255,255,255], [31,56,100], [33,33,33], [242,244,248], [68,114,196]];
+const PALETTE = BASE.flat();
+// Warna antara untuk tepi huruf yang halus: [warna teks, warna latar]
+const BLEND = {};
+for (const [fg, bg] of [[0, 1], [2, 0], [2, 3], [1, 3], [1, 0]]) {
+  const ramp = [bg];
+  for (let a = 1; a < 7; a++) {
+    ramp.push(PALETTE.length / 3);
+    for (let i = 0; i < 3; i++) PALETTE.push(Math.round(BASE[bg][i] + ((BASE[fg][i] - BASE[bg][i]) * a) / 7));
+  }
+  ramp.push(fg);
+  BLEND[fg * 8 + bg] = ramp;
+}
 const W = 760, ROW = 24, MAX = { byRegion: 15, byCluster: 20, byBrand: 20 };
+
+const glyph = (font, ch) => {
+  const code = ch.charCodeAt(0) - 32;
+  return code < 0 || code >= font.adv.length ? 31 : code; // karakter tidak dikenal -> ?
+};
+const OFFSET = new Map([REGULAR, BOLD, BIG].map((f) => {
+  let p = 0;
+  return [f, f.adv.map((w) => { const at = p; p += (w + 2) * f.h; return at; })];
+}));
+const measure = (str, font) => {
+  let w = 0;
+  for (const ch of String(str)) w += font.adv[glyph(font, ch)];
+  return w;
+};
 
 function canvas(h) {
   const px = new Uint8Array((W + 1) * h); // byte pertama tiap baris = filter 0
@@ -23,23 +40,33 @@ function canvas(h) {
       px.fill(c, o + x, o + x + w);
     }
   };
-  const text = (str, x, y, c, scale = 2) => {
-    for (const ch of String(str).toUpperCase()) {
-      let code = ch.charCodeAt(0) - 32;
-      if (code < 0 || code > 58) code = 31; // karakter tidak dikenal -> ?
-      for (let col = 0; col < 5; col++) {
-        const bits = FONT[code * 5 + col];
-        for (let row = 0; row < 7; row++)
-          if (bits & (1 << row)) rect(x + col * scale, y + row * scale, scale, scale, c);
+  // fg = warna teks, bg = warna latar di belakangnya
+  const text = (str, x, y, fg, bg = 0, font = REGULAR) => {
+    const ramp = BLEND[fg * 8 + bg];
+    for (const ch of String(str)) {
+      const code = glyph(font, ch);
+      let p = OFFSET.get(font)[code];
+      const w = font.adv[code] + 2;
+      for (let row = 0; row < font.h; row++) {
+        const o = (y + row) * (W + 1) + x; // x sudah -1 (padding glyph) + 1 (filter)
+        for (let col = 0; col < w; col++, p++) {
+          const a = font.data[p];
+          if (a) px[o + col] = ramp[a];
+        }
       }
-      x += 6 * scale;
+      x += font.adv[code];
     }
   };
-  const right = (str, x, y, c, scale = 2) => text(str, x - String(str).length * 6 * scale, y, c, scale);
+  const right = (str, x, y, fg, bg, font = REGULAR) => text(str, x - measure(str, font), y, fg, bg, font);
   return { px, rect, text, right };
 }
 
-const fit = (s, n) => (s.length > n ? s.slice(0, n - 2) + '..' : s);
+// potong teks yang lebih lebar dari maxW piksel
+const fit = (s, maxW) => {
+  if (measure(s, REGULAR) <= maxW) return s;
+  while (s && measure(s + '...', REGULAR) > maxW) s = s.slice(0, -1);
+  return s + '...';
+};
 
 export async function buildImage(s) {
   const sections = [['BY REGION', 'byRegion'], ['BY CLUSTER', 'byCluster'], ['BY BRAND', 'byBrand']]
@@ -51,32 +78,33 @@ export async function buildImage(s) {
   const c = canvas(H);
 
   c.rect(0, 0, W, 64, 1);
-  c.text('SUMMARY DEFECTA', 20, 14, 0, 3);
-  c.text(fit('PERIODE: ' + (s.periode || '-'), 60), 20, 44, 0);
+  c.text('Summary Defecta', 20, 4, 0, 1, BIG);
+  c.text(fit('Periode: ' + (s.periode || '-'), 700), 20, 41, 0, 1);
 
-  [['TOTAL ITEM', s.total], ['TOTAL STORE', s.stores], ['TOTAL BRAND', s.byBrand.length]].forEach(([label, v], i) => {
+  [['Total Item', s.total], ['Total Store', s.stores], ['Total Brand', s.byBrand.length]].forEach(([label, v], i) => {
     const x = 20 + i * 244;
     c.rect(x, 80, 232, 72, 3);
-    c.text(label, x + 14, 92, 2);
-    c.text(v, x + 14, 118, 1, 4);
+    c.text(label, x + 14, 88, 2, 3);
+    c.text(v, x + 14, 108, 1, 3, BIG);
   });
 
   let y = 168;
   for (const sec of sections) {
     c.rect(20, y, 720, ROW, 1);
-    c.text(sec.title, 28, y + 5, 0);
-    c.right('ITEM', 640, y + 5, 0);
-    c.right('STORE', 732, y + 5, 0);
+    c.text(sec.title, 28, y + 2, 0, 1, BOLD);
+    c.right('ITEM', 640, y + 2, 0, 1, BOLD);
+    c.right('STORE', 732, y + 2, 0, 1, BOLD);
     y += ROW;
     sec.list.forEach((g, i) => {
-      if (i % 2) c.rect(20, y, 720, ROW, 3);
-      c.text(fit(g.name, 24), 28, y + 5, 2);
+      const bg = i % 2 ? 3 : 0;
+      if (bg) c.rect(20, y, 720, ROW, bg);
+      c.text(fit(g.name, 280), 28, y + 2, 2, bg);
       c.rect(324, y + 5, Math.max(2, Math.round((g.count / sec.max) * 240)), 14, 4);
-      c.right(g.count, 640, y + 5, 2);
-      c.right(g.stores, 732, y + 5, 2);
+      c.right(g.count, 640, y + 2, 2, bg);
+      c.right(g.stores, 732, y + 2, 2, bg);
       y += ROW;
     });
-    if (sec.rest) { c.text(`+${sec.rest} LAINNYA (LIHAT EXCEL)`, 28, y + 5, 1); y += ROW; }
+    if (sec.rest) { c.text(`+${sec.rest} lainnya (lihat Excel)`, 28, y + 2, 1); y += ROW; }
     y += 40;
   }
   return png(c.px, W, H);
